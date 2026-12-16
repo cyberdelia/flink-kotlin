@@ -9,7 +9,7 @@ plugins {
     `maven-publish`
     signing
 
-    id("org.jmailen.kotlinter") version "5.7.0"
+    id("org.jmailen.kotlinter") version "5.7.1"
     id("org.jetbrains.dokka") version "2.3.0"
 }
 
