@@ -10,7 +10,7 @@ plugins {
     signing
 
     id("org.jmailen.kotlinter") version "5.7.1"
-    id("org.jetbrains.dokka") version "2.3.0"
+    id("org.jetbrains.dokka") version "2.3.1"
 }
 
 group = "com.lapanthere"
