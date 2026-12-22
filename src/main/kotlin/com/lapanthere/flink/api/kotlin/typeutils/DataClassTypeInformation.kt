@@ -120,11 +120,15 @@ public class DataClassTypeInformation<T : Any>(
                         throw InvalidFieldReferenceException("""Unable to find field "$field" in type "$this".""")
                     } else if (field == fieldNames[index]) {
                         when (val fieldType = fieldTypes[index]) {
-                            is CompositeType<*> -> fieldType.getFlatFields(tail, pos, result)
+                            is CompositeType<*> -> {
+                                fieldType.getFlatFields(tail, pos, result)
+                            }
 
-                            else -> throw InvalidFieldReferenceException(
-                                """Nested field expression "$tail" not possible on atomic type "$fieldType".""",
-                            )
+                            else -> {
+                                throw InvalidFieldReferenceException(
+                                    """Nested field expression "$tail" not possible on atomic type "$fieldType".""",
+                                )
+                            }
                         }
                     } else {
                         extractFlatFields(index + 1, pos + fieldTypes[index].totalFields)
@@ -157,11 +161,15 @@ public class DataClassTypeInformation<T : Any>(
                     getTypeAt(i)
                 } else {
                     when (fieldType) {
-                        is CompositeType<*> -> fieldType.getTypeAt(i)
+                        is CompositeType<*> -> {
+                            fieldType.getTypeAt(i)
+                        }
 
-                        else -> throw InvalidFieldReferenceException(
-                            """Nested field expression "$tail" not possible on atomic type "$fieldType".""",
-                        )
+                        else -> {
+                            throw InvalidFieldReferenceException(
+                                """Nested field expression "$tail" not possible on atomic type "$fieldType".""",
+                            )
+                        }
                     }
                 }
             }
