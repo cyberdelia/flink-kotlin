@@ -8,6 +8,7 @@ plugins {
     `java-library`
     `maven-publish`
     signing
+    jacoco
 
     id("org.jmailen.kotlinter") version "6.0.0"
     id("org.jetbrains.dokka") version "2.3.1"
@@ -41,6 +42,12 @@ tasks.named<Test>("test") {
     testLogging {
         events("passed")
     }
+
+     finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
 }
 
 tasks.register<Jar>("sourcesJar") {
