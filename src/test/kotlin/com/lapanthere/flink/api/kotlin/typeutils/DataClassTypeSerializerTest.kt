@@ -4,6 +4,12 @@ import org.apache.flink.api.common.ExecutionConfig
 import org.apache.flink.api.common.typeinfo.TypeInformation
 import org.apache.flink.api.common.typeutils.SerializerTestBase
 import org.apache.flink.api.common.typeutils.TypeSerializer
+import org.apache.flink.api.common.typeutils.base.IntSerializer
+import org.apache.flink.api.common.typeutils.base.StringSerializer
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 
 internal abstract class AbstractDataClassTypeSerializerTest<T : Any> : SerializerTestBase<T>() {
     protected abstract val typeInformation: TypeInformation<T>
@@ -72,4 +78,26 @@ internal class SetTypeSerializerTest : AbstractDataClassTypeSerializerTest<Set<S
         arrayOf(
             setOf("Hello", "World"),
         )
+}
+
+internal class DataClassTypeSerializerEdgeTest {
+    @Test
+    fun `copy and reuse handle null and constructors`() {
+        val serializer =
+            DataClassTypeSerializer(
+                Basic::class.java,
+                arrayOf(StringSerializer.INSTANCE, IntSerializer.INSTANCE),
+            )
+
+        assertNull(serializer.copy(null))
+        assertNull(serializer.copy(null, Basic("unused", 0)))
+
+        val original = Basic("value", 7)
+        val copy = serializer.copy(original)
+        assertEquals(original, copy)
+        assertNotSame(original, copy)
+
+        val reuse = serializer.createOrReuseInstance(arrayOf<Any>("new", 9), original)
+        assertEquals(Basic("new", 9), reuse)
+    }
 }

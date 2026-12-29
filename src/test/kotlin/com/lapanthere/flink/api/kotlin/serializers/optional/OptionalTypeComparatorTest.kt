@@ -2,6 +2,7 @@ package com.lapanthere.flink.api.kotlin.serializers.optional
 
 import com.lapanthere.flink.api.kotlin.typeutils.OptionalTypeInformation
 import org.apache.flink.api.common.ExecutionConfig
+import org.apache.flink.api.common.typeinfo.AtomicType
 import org.apache.flink.api.common.typeinfo.PrimitiveArrayTypeInfo
 import org.apache.flink.api.common.typeinfo.Types
 import org.apache.flink.api.common.typeutils.ComparatorTestBase
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.util.Optional
 import kotlin.math.sign
 
@@ -108,6 +110,39 @@ internal class OptionalTypeComparatorTest : ComparatorTestBase<Optional<String>>
         assertEquals(0x55.toByte(), bytes[1])
         assertTrue(bytes.sliceArray(2..6).all { it == 0.toByte() })
         assertEquals(0x55.toByte(), bytes[7])
+    }
+
+    @Test
+    fun `unsupported normalized key operations fail explicitly`() {
+        val comparator = createComparator(true)
+
+        assertThrows<UnsupportedOperationException> {
+            comparator.writeWithKeyNormalization(
+                Optional.of("value"),
+                org.apache.flink.core.memory
+                    .DataOutputSerializer(32),
+            )
+        }
+        assertThrows<UnsupportedOperationException> {
+            comparator.readWithKeyDenormalization(
+                Optional.empty(),
+                org.apache.flink.core.memory
+                    .DataInputDeserializer(ByteArray(0)),
+            )
+        }
+    }
+
+    @Test
+    fun `comparison rejects comparators of another type`() {
+        val comparator = createComparator(true)
+
+        @Suppress("UNCHECKED_CAST")
+        val other =
+            (Types.STRING as AtomicType<String>).createComparator(true, ExecutionConfig()) as TypeComparator<Optional<String>>
+
+        assertThrows<IllegalArgumentException> {
+            comparator.compareToReference(other)
+        }
     }
 
     private fun normalizedKey(

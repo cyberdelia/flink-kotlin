@@ -41,6 +41,10 @@ data class Nested(
     val string: String,
 ) : Serializable
 
+data class NullableKey(
+    val value: Int?,
+)
+
 @TypeInfo(DataClassTypeInfoFactory::class)
 data class DataClass(
     val string: String,

@@ -11,7 +11,7 @@ import org.apache.flink.api.java.typeutils.TupleTypeInfoBase
 
 private const val REGEX_INT_FIELD = "[0-9]+"
 private const val REGEX_FIELD = "[\\p{L}_\\$][\\p{L}\\p{Digit}_\\$]*"
-private const val REGEX_NESTED_FIELDS = "($REGEX_FIELD)(\\.(.+))?"
+private const val REGEX_NESTED_FIELDS = "($REGEX_FIELD|$REGEX_INT_FIELD)(\\.(.+))?"
 private const val REGEX_NESTED_FIELDS_WILDCARD = "$REGEX_NESTED_FIELDS|\\${Keys.ExpressionKeys.SELECT_ALL_CHAR}"
 
 private val PATTERN_NESTED_FIELDS = Regex(REGEX_NESTED_FIELDS)
@@ -90,7 +90,11 @@ public class DataClassTypeInformation<T : Any>(
             field = match.groups[1]?.value!!
             val intFieldMatch = PATTERN_INT_FIELD.matchEntire(field)
             if (intFieldMatch != null) {
-                field = "_" + (Integer.valueOf(field) + 1)
+                val index = Integer.valueOf(field)
+                field =
+                    fieldNames.getOrElse(index) {
+                        throw InvalidFieldReferenceException("""Unable to find field "$field" in type "$this".""")
+                    }
             }
 
             val tail = match.groups[3]?.value
@@ -152,7 +156,11 @@ public class DataClassTypeInformation<T : Any>(
         val tail = match.groups[3]?.value
         val intFieldMatcher = PATTERN_INT_FIELD.matchEntire(field)
         if (intFieldMatcher != null) {
-            field = "_" + (Integer.valueOf(field) + 1)
+            val index = Integer.valueOf(field)
+            field =
+                fieldNames.getOrElse(index) {
+                    throw InvalidFieldReferenceException("""Unable to find field "$field" in type "$this".""")
+                }
         }
 
         fieldNames.zip(fieldTypes).forEachIndexed { i, (fieldName, fieldType) ->
@@ -162,7 +170,7 @@ public class DataClassTypeInformation<T : Any>(
                 } else {
                     when (fieldType) {
                         is CompositeType<*> -> {
-                            fieldType.getTypeAt(i)
+                            fieldType.getTypeAt(tail)
                         }
 
                         else -> {

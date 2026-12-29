@@ -12,11 +12,17 @@ internal class DataClassTypeComparator<T>(
     serializers: Array<TypeSerializer<*>>,
 ) : TupleComparatorBase<T>(keys, comparators, serializers) {
     override fun hash(record: T?): Int {
-        val code = comparators.first().hash(record?.component(0))
+        val code =
+            try {
+                comparators.first().hash(record?.component(keyPositions.first()))
+            } catch (e: NullPointerException) {
+                throw NullKeyFieldException(keyPositions.first())
+            }
         return comparators.drop(1).foldIndexed(code) { i, hash, comparator ->
             val j = i + 1
             try {
-                (hash * HASH_SALT[j and 0x1f]) + comparator.hash(record?.component(j))
+                val position = keyPositions[j]
+                (hash * HASH_SALT[j and 0x1f]) + comparator.hash(record?.component(position))
             } catch (e: NullPointerException) {
                 throw NullKeyFieldException(keyPositions[j])
             }
@@ -24,7 +30,7 @@ internal class DataClassTypeComparator<T>(
     }
 
     override fun setReference(toCompare: T?) {
-        keyPositions.zip(comparators).forEach { (position, comparator) ->
+        keyPositions.zip(comparators).forEach { [position, comparator] ->
             try {
                 comparator.setReference(toCompare?.component(position))
             } catch (e: NullPointerException) {
@@ -34,7 +40,7 @@ internal class DataClassTypeComparator<T>(
     }
 
     override fun equalToReference(candidate: T?): Boolean =
-        keyPositions.zip(comparators).all { (position, comparator) ->
+        keyPositions.zip(comparators).all { [position, comparator] ->
             try {
                 comparator.equalToReference(candidate?.component(position))
             } catch (e: NullPointerException) {
@@ -46,7 +52,7 @@ internal class DataClassTypeComparator<T>(
         first: T?,
         second: T?,
     ): Int {
-        keyPositions.zip(comparators).forEach { (position, comparator) ->
+        keyPositions.zip(comparators).forEach { [position, comparator] ->
             try {
                 val cmp = comparator.compare(first?.component(position), second?.component(position))
                 if (cmp != 0) {
@@ -69,11 +75,11 @@ internal class DataClassTypeComparator<T>(
         var localOffset = offset
         var i = 0
         try {
-            while (i < numLeadingNormalizableKeys && numBytes > 0) {
+            while (i < numLeadingNormalizableKeys && localNumBytes > 0) {
                 var len: Int = normalizedKeyLengths[i]
-                len = if (numBytes >= len) len else numBytes
+                len = if (localNumBytes >= len) len else localNumBytes
                 val comparator = comparators[i]
-                comparator.putNormalizedKey(record?.component(keyPositions[i]), target, offset, len)
+                comparator.putNormalizedKey(record?.component(keyPositions[i]), target, localOffset, len)
                 localNumBytes -= len
                 localOffset += len
                 i += 1
@@ -96,7 +102,7 @@ internal class DataClassTypeComparator<T>(
         index: Int,
     ): Int {
         var localIndex = index
-        keyPositions.zip(comparators).forEach { (position, comparator) ->
+        keyPositions.zip(comparators).forEach { [position, comparator] ->
             localIndex += comparator.extractKeys(position, target, localIndex)
         }
         return localIndex - index
